@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="PartnerPassPlatform.Api/PartnerPassPlatform.Api.csproj" />
+  <Project Path="PartnerPassPlatform.Core/PartnerPassPlatform.Core.csproj" />
+  <Project Path="PartnerPassPlatform.Infrastructure/PartnerPassPlatform.Infrastructure.csproj" />
+  <Project Path="PartnerPassPlatform.IntegrationTests/PartnerPassPlatform.IntegrationTests.csproj" />
 </Solution>
