@@ -37,7 +37,8 @@ public sealed record CreateMemberResult(bool Conflict, StoredResponse Response);
 
 public interface IMemberRepository
 {
-    Task<Member?> FindAsync(Guid id, CancellationToken cancellationToken);
+    Task<Member?> FindMemberAsync(Guid id, CancellationToken cancellationToken);
+    Task<List<Member>> FindAllMembersAsync(CancellationToken cancellationToken); //Doesn't return null, returns empty list if no members found
     Task<StoredResponse> CreateOrReplayAsync(Member member, IdempotencyRecord record, CancellationToken cancellationToken);
 }
 
@@ -45,10 +46,16 @@ public sealed class MemberService(IMemberRepository repository, ICurrentPartner 
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<MemberResponse?> FindAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<MemberResponse?> FindMemberAsync(Guid id, CancellationToken cancellationToken)
     {
-        var member = await repository.FindAsync(id, cancellationToken);
+        var member = await repository.FindMemberAsync(id, cancellationToken);
         return member is null ? null : ToResponse(member);
+    }
+
+    public async Task<IEnumerable<MemberResponse>?> FindAllMembersAsync(CancellationToken cancellationToken)
+    {
+        var members = await repository.FindAllMembersAsync(cancellationToken);
+        return members is null ? null : members.Select(ToResponse);
     }
 
     public async Task<CreateMemberResult> CreateAsync(CreateMember request, string key, CancellationToken cancellationToken)

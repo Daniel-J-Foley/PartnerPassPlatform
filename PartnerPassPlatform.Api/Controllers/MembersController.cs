@@ -50,9 +50,21 @@ public sealed class MembersController(MemberService service) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MemberResponse>> Get(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<MemberResponse>> GetMember(Guid id, CancellationToken cancellationToken)
     {
-        var member = await service.FindAsync(id, cancellationToken);
+        var member = await service.FindMemberAsync(id, cancellationToken);
         return member is null ? NotFound() : Ok(member);
+    }
+
+    [HttpGet]
+    [EndpointSummary("Get all members for a partner")]
+    [ProducesResponseType<MemberResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MemberResponse>> GetAllMembers(CancellationToken cancellationToken)
+    {
+        var members = await service.FindAllMembersAsync(cancellationToken);
+        return members is null ? NotFound() : Ok(members);
     }
 }

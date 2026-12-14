@@ -17,8 +17,11 @@ public sealed class SqlServerUniqueViolationDetector : IUniqueViolationDetector
 
 public sealed class MemberRepository(PartnerDbContext db, IUniqueViolationDetector detector) : IMemberRepository
 {
-    public Task<Member?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+    public Task<Member?> FindMemberAsync(Guid id, CancellationToken cancellationToken) =>
         db.Members.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public Task<List<Member>> FindAllMembersAsync(CancellationToken cancellationToken) =>
+        db.Members.AsNoTracking().ToListAsync(cancellationToken);
 
     public async Task<StoredResponse> CreateOrReplayAsync(Member member, IdempotencyRecord record, CancellationToken cancellationToken)
     {
