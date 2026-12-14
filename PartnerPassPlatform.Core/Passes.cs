@@ -17,8 +17,8 @@ public sealed class Pass
 }
 
 
-public sealed record CreatePass(string MemberId, string passType, string Status, DateTimeOffset issuedAt, DateTimeOffset expiresAt);
-public sealed record PassResponse(Guid Id, Guid PartnerId, string ExternalRef, string Email, DateTimeOffset CreatedAt);
+public sealed record CreatePass(string MemberId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
+public sealed record PassResponse(Guid Id, Guid PartnerId, string MemberId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
 public sealed record CreatePassResult(bool Conflict, StoredResponse Response);
 
 public interface IPassRepository
@@ -28,17 +28,17 @@ public interface IPassRepository
     Task<StoredResponse> CreateOrReplayAsync(Pass pass, IdempotencyRecord record, CancellationToken cancellationToken);
 }
 
-public sealed class PassService(IMemberRepository repository, ICurrentPartner currentPartner)
+public sealed class PassService(IPassRepository repository, ICurrentPartner currentPartner)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<MemberResponse?> FindMemberAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<PassResponse?> FindPassAsync(Guid id, CancellationToken cancellationToken)
     {
-        var member = await repository.FindMemberAsync(id, cancellationToken);
-        return member is null ? null : ToResponse(member);
+        var pass = await repository.FindPassAsync(id, cancellationToken);
+        return pass is null ? null : ToResponse(pass);
     }
 
-    public async Task<IEnumerable<MemberResponse>?> FindAllPassesAsync(CancellationToken cancellationToken)
+    public async Task<IEnumerable<PassResponse>?> FindAllPassesAsync(CancellationToken cancellationToken)
     {
         var passes = await repository.FindAllPassesAsync(cancellationToken);
         return passes is null ? null : passes.Select(ToResponse);
@@ -52,9 +52,11 @@ public sealed class PassService(IMemberRepository repository, ICurrentPartner cu
         {
             Id = Guid.NewGuid(),
             PartnerId = partnerId,
-            ExternalRef = request.ExternalRef,
-            Email = request.Email,
-            CreatedAt = DateTimeOffset.UtcNow
+            MemberId = request.MemberId,
+            PassType = request.PassType ,
+            Status = request.Status,
+            IssuedAt = request.IssuedAt,
+            ExpiresAt = request.ExpiresAt
         };
         var record = new IdempotencyRecord
         {
@@ -64,13 +66,13 @@ public sealed class PassService(IMemberRepository repository, ICurrentPartner cu
             KeyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))),
             RequestHash = requestHash,
             StatusCode = 201,
-            ResponseBody = JsonSerializer.Serialize(ToResponse(member), JsonOptions),
-            Location = $"/v1/members/{member.Id}"
+            ResponseBody = JsonSerializer.Serialize(ToResponse(pass), JsonOptions),
+            Location = $"/v1/passes/{pass.Id}"
         };
-        var response = await repository.CreateOrReplayAsync(member, record, cancellationToken);
-        return new CreateMemberResult(response.RequestHash != requestHash, response);
+        var response = await repository.CreateOrReplayAsync(pass, record, cancellationToken);
+        return new CreatePassResult(response.RequestHash != requestHash, response);
     }
 
-    private static MemberResponse ToResponse(Member member) =>
-        new(member.Id, member.PartnerId, member.ExternalRef, member.Email, member.CreatedAt);
+    private static PassResponse ToResponse(Pass pass) =>
+        new(pass.Id, pass.PartnerId, pass.MemberId, pass.PassType, pass.Status, pass.IssuedAt, pass.ExpiresAt);
 }
