@@ -6,6 +6,7 @@ namespace PartnerPassPlatform.Infrastructure;
 public sealed class PartnerDbContext(DbContextOptions<PartnerDbContext> options, ICurrentPartner currentPartner) : DbContext(options)
 {
     public DbSet<Member> Members => Set<Member>();
+    public DbSet<Pass> Passes => Set<Pass>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -15,6 +16,17 @@ public sealed class PartnerDbContext(DbContextOptions<PartnerDbContext> options,
             entity.HasKey(x => x.Id);
             entity.Property(x => x.ExternalRef).HasMaxLength(200).IsRequired();
             entity.Property(x => x.Email).HasMaxLength(320).IsRequired();
+            entity.HasIndex(x => new { x.PartnerId, x.Id });
+            entity.HasQueryFilter(x => currentPartner.PartnerId != null && x.PartnerId == currentPartner.PartnerId);
+        });
+        modelBuilder.Entity<Pass>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.MemberId).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.PassType).HasMaxLength(320).IsRequired();
+            entity.Property(x => x.ExpiresAt).IsRequired();
+            entity.Property(x => x.IssuedAt).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
             entity.HasIndex(x => new { x.PartnerId, x.Id });
             entity.HasQueryFilter(x => currentPartner.PartnerId != null && x.PartnerId == currentPartner.PartnerId);
         });
