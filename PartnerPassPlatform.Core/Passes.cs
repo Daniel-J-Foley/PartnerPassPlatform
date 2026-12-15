@@ -18,8 +18,8 @@ public sealed class Pass : ITenantEntity
 }
 
 
-public sealed record CreatePass(Guid MemberId, string PassType, DateTimeOffset ExpiresAt);
-public sealed record UpdatePass(Guid PassId, string PassType, string Status, DateTimeOffset ExpiresAt);
+public sealed record CreatePass(Guid MemberId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
+public sealed record UpdatePass(Guid PassId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
 public sealed record PassResponse(Guid Id, Guid PartnerId, Guid MemberId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
 public sealed record CreatePassResult(bool Conflict, StoredResponse Response);
 public sealed record UpdatePassResult(bool Conflict, StoredResponse Response);
@@ -66,8 +66,8 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
             PartnerId = partnerId,
             MemberId = request.MemberId,
             PassType = request.PassType ,
-            Status = "Active",
-            IssuedAt = DateTime.Now,
+            Status = request.Status,
+            IssuedAt = request.IssuedAt,
             ExpiresAt = request.ExpiresAt
         };
 
@@ -105,13 +105,14 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
 
         var newPass = new Pass
         {
-            Id = Guid.NewGuid(),
+            Id = pass.Id,
             PartnerId = partnerId,
             MemberId = pass.MemberId,
             PassType = request.PassType,
             Status = request.Status,
-            IssuedAt = DateTime.Now,
-            ExpiresAt = request.ExpiresAt
+            IssuedAt = request.IssuedAt,
+            ExpiresAt = request.ExpiresAt,
+            ConcurrencyToken = pass.ConcurrencyToken
         };
 
         var record = new IdempotencyRecord
