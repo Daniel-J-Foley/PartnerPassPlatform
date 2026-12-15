@@ -9,13 +9,20 @@ public interface ICurrentPartner
     Guid? PartnerId { get; }
 }
 
-public sealed class Member
+public interface ITenantEntity
+{
+    Guid PartnerId { get; set; }
+    Guid ConcurrencyToken { get; set; }
+}
+
+public sealed class Member : ITenantEntity
 {
     public Guid Id { get; set; }
     public Guid PartnerId { get; set; }
     public required string ExternalRef { get; set; }
     public required string Email { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public Guid ConcurrencyToken { get; set; }
 }
 
 public sealed class IdempotencyRecord

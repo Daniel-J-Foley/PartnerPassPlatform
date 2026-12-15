@@ -31,8 +31,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentPartner, CurrentPartner>();
 builder.Services.AddScoped<MemberService>();
+builder.Services.AddScoped<PassService>();
 builder.Services.AddSingleton<IUniqueViolationDetector, SqlServerUniqueViolationDetector>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+builder.Services.AddScoped<IPassRepository, PassRepository>();
 builder.Services.AddDbContext<PartnerDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("PartnerDatabase")
         ?? throw new InvalidOperationException("ConnectionStrings:PartnerDatabase must be configured.")));
@@ -69,8 +71,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         }
     };
 });
+
 builder.Services.AddAuthorization(options =>
     options.AddPolicy("MemberAccess", policy => policy.RequireAuthenticatedUser().RequireRole("Members.Access")));
+
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("PassAccess", policy => policy.RequireAuthenticatedUser().RequireRole("Passes.Access")));
+
 
 var app = builder.Build();
 app.UseExceptionHandler();

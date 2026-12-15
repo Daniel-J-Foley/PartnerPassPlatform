@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace PartnerPassPlatform.Core;
 
-public sealed class Pass
+public sealed class Pass : ITenantEntity
 {
     public Guid Id { get; set; }
     public Guid PartnerId { get; set; }
@@ -14,11 +14,12 @@ public sealed class Pass
     public required string Status { get; set; }
     public required DateTimeOffset IssuedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    public Guid ConcurrencyToken { get; set; }
 }
 
 
 public sealed record CreatePass(Guid MemberId, string PassType, DateTimeOffset ExpiresAt);
-public sealed record UpdatePass(Guid PassId, string PassType, DateTimeOffset ExpiresAt);
+public sealed record UpdatePass(Guid PassId, string PassType, string Status, DateTimeOffset ExpiresAt);
 public sealed record PassResponse(Guid Id, Guid PartnerId, Guid MemberId, string PassType, string Status, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt);
 public sealed record CreatePassResult(bool Conflict, StoredResponse Response);
 public sealed record UpdatePassResult(bool Conflict, StoredResponse Response);
@@ -58,6 +59,7 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
     {
         var partnerId = currentPartner.PartnerId ?? throw new InvalidOperationException("A partner identity is required.");
         var requestHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions)));
+
         var pass = new Pass
         {
             Id = Guid.NewGuid(),
@@ -68,6 +70,7 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
             IssuedAt = DateTime.Now,
             ExpiresAt = request.ExpiresAt
         };
+
         var record = new IdempotencyRecord
         {
             Id = Guid.NewGuid(),
@@ -97,7 +100,7 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
 
         if (pass is null)
         {
-            return new UpdatePassResult(true, new StoredResponse(requestHash, 404, "Pass not found", ""));
+            return new UpdatePassResult(false, new StoredResponse(requestHash, 404, "Pass not found", ""));
         }
 
         var newPass = new Pass
@@ -106,7 +109,7 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
             PartnerId = partnerId,
             MemberId = pass.MemberId,
             PassType = request.PassType,
-            Status = "Active",
+            Status = request.Status,
             IssuedAt = DateTime.Now,
             ExpiresAt = request.ExpiresAt
         };
@@ -119,10 +122,10 @@ public sealed class PassService(IPassRepository repository, ICurrentPartner curr
             KeyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(idempotencyKey))),
             RequestHash = requestHash,
             StatusCode = 200,
-            ResponseBody = JsonSerializer.Serialize(ToResponse(pass), JsonOptions),
-            Location = $"/v1/passes/{pass.Id}"
+            ResponseBody = JsonSerializer.Serialize(ToResponse(newPass), JsonOptions),
+            Location = $"/v1/passes/{newPass.Id}"
         };
-        var response = await repository.UpdateOrReplayAsync(pass, record, cancellationToken);
+        var response = await repository.UpdateOrReplayAsync(newPass, record, cancellationToken);
         return new UpdatePassResult(response.RequestHash != requestHash, response);
     }
 

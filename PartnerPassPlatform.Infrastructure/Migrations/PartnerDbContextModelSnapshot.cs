@@ -96,6 +96,48 @@ namespace PartnerPassPlatform.Infrastructure.Migrations
 
                     b.ToTable("Members");
                 });
+
+            modelBuilder.Entity("PartnerPassPlatform.Core.Pass", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("MemberId")
+                    .IsRequired()
+                    .HasMaxLength(36)
+                    .HasColumnType("nvarchar(36)");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .IsRequired()
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset>("IssuedAt")
+                    .IsRequired()
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("PassType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<Guid>("PartnerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PartnerId", "Id");
+
+                b.ToTable("Passes");
+            });
 #pragma warning restore 612, 618
         }
     }

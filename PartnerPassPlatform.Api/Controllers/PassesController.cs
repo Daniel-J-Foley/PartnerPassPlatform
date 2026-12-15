@@ -6,12 +6,13 @@ using PartnerPassPlatform.Core;
 
 namespace PartnerPassPlatform.Api.Controllers;
 
+//TODO: Figure out how to handle Expiration date and status.
 public sealed class CreatePassRequest
 {
     [Required]
     public required Guid MemberId { get; init; }
 
-    [Required, StringLength(12)]
+    [Required, StringLength(20)]
     public required string PassType { get; init; }
 
     [Required]
@@ -23,8 +24,14 @@ public sealed class UpdatePassRequest
     [Required]
     public required Guid PassId { get; init; }
 
-    [Required, StringLength(12)]
+    [Required, StringLength(20)]
     public required string PassType { get; init; }
+
+    [Required, StringLength(20)]
+    public required string Status { get; init; }
+
+    [Required]
+    public DateTimeOffset IssuedAt { get; init; }
 
     [Required]
     public DateTimeOffset ExpiresAt { get; init; }
@@ -125,7 +132,7 @@ public sealed class PassesController(PassService service) : ControllerBase
             return ValidationProblem(ModelState);
         }
 
-        var result = await service.UpdatePassAsync(new UpdatePass(request.PassId, request.PassType, request.ExpiresAt), keys[0]!, cancellationToken);
+        var result = await service.UpdatePassAsync(new UpdatePass(request.PassId, request.PassType, request.Status, request.ExpiresAt), keys[0]!, cancellationToken);
 
         if (result.Conflict)
             return Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Idempotency key already used with a different request.");
